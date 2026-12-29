@@ -1,0 +1,18 @@
+[Unit]
+Description=MetroSDR: the listeners' map of frequencies (127.0.0.1:9110)
+
+[Service]
+User=metrosdr
+StateDirectory=metrosdr
+EnvironmentFile=/etc/metrosdr/metrosdr.env
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ExecStart=/usr/bin/python3 /opt/metrosdr/map.py
+Restart=always
+RestartSec=3
+MemoryMax=150M
+
+[Install]
+WantedBy=multi-user.target

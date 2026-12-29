@@ -1,0 +1,82 @@
+# Written by metrosdr-setup; changes made here are lost at the next run.
+map $http_x_forwarded_proto $metrosdr_proto { default $http_x_forwarded_proto; "" $scheme; }
+# The home network comes in without a login: only near addresses, and nobody there may call himself the owner.  #OUTSIDE
+geo $realip_remote_addr $metrosdr_near { default 0; 127.0.0.0/8 1; 10.0.0.0/8 1; 172.16.0.0/12 1; 192.168.0.0/16 1; fc00::/7 1; fe80::/10 1; ::1 1; }  #OUTSIDE
+map $server_port $metrosdr_owner { default ""; 8090 $@OWNER_VAR@; }  #OUTSIDE
+server {
+    listen 127.0.0.1:8090;                            # for a tunnel or another proxy on this machine
+    listen @PORT@ ssl;                                #LAN
+    ssl_certificate     @CERT@;                       #LAN
+    ssl_certificate_key @KEY@;                        #LAN
+    server_name _;
+    root /var/www/metrosdr;
+    index index.html;
+
+    # The visitor's real address behind a proxy on this machine.
+    set_real_ip_from 127.0.0.1;
+    real_ip_header X-Forwarded-For;
+    allow 127.0.0.0/8; allow 10.0.0.0/8; allow 172.16.0.0/12; allow 192.168.0.0/16; allow fc00::/7; allow fe80::/10; allow ::1;  #OPEN
+    deny all;                                         #OPEN
+
+    if ($metrosdr_near = 0) { return 403; }           #OUTSIDE
+    proxy_set_header @OWNER_HEADER@ $metrosdr_owner;  #OUTSIDE
+
+    gzip on;
+    gzip_types text/css application/javascript application/json;
+    add_header Cache-Control "no-cache" always;
+    add_header X-Content-Type-Options nosniff always;
+    add_header Referrer-Policy same-origin always;
+    add_header Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'" always;
+
+    proxy_set_header Host $http_host;
+    proxy_set_header X-Forwarded-Host $http_x_forwarded_host;
+    proxy_set_header X-Forwarded-Proto $metrosdr_proto;
+    proxy_set_header X-Real-IP $remote_addr;
+
+    auth_request /auth/check;
+    location = /auth/check {
+        internal;
+        auth_request off;
+        proxy_pass http://127.0.0.1:9112;
+        proxy_pass_request_body off;
+        proxy_set_header Content-Length "";
+        proxy_set_header X-Original-Method $request_method;
+    }
+    location ~ ^/(login|login/github|login/github/back|logout|auth/me|settings)$ {
+        auth_request off;
+        proxy_pass http://127.0.0.1:9112;
+        client_max_body_size 8k;
+    }
+    location @login { return 302 /login; }
+
+    location / {
+        error_page 401 = @login;
+        try_files $uri $uri/ =404;
+    }
+    location = /site.json { alias /etc/metrosdr/site.json; }
+    location ~ ^/map(\.csv|\.json)?$ {
+        proxy_pass http://127.0.0.1:9110;
+        client_max_body_size 3m;
+    }
+    location = /rec {
+        proxy_pass http://127.0.0.1:9111;
+        client_max_body_size 4k;
+    }
+    location ~ ^/rec/([0-9-]+\.opus)$ {
+        alias /var/lib/metrosdr/rec/$1;
+        types { }
+        default_type audio/ogg;
+    }
+    location ~ ^/rec/([0-9-]+-fax\.png)$ { alias /var/lib/metrosdr/rec/$1; }
+    location = /ws {
+        proxy_pass http://127.0.0.1:9100;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-Host $http_x_forwarded_host;
+        proxy_read_timeout 1h;
+        proxy_send_timeout 60s;
+        proxy_buffering off;
+    }
+}

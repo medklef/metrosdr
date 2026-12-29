@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.DS_Store
+/server/metrosdr
+*.u8
+*.s16
+*.wav
+*.opus
+*.env
+*.pem

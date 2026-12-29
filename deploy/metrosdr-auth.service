@@ -1,0 +1,18 @@
+[Unit]
+Description=MetroSDR: who may listen (127.0.0.1:9112)
+
+[Service]
+User=metrosdr
+StateDirectory=metrosdr
+EnvironmentFile=/etc/metrosdr/metrosdr.env
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ExecStart=/usr/bin/python3 /opt/metrosdr/auth.py serve
+Restart=always
+RestartSec=3
+MemoryMax=200M
+
+[Install]
+WantedBy=multi-user.target

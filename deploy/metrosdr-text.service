@@ -1,0 +1,23 @@
+[Unit]
+Description=MetroSDR: writes down what was said in the recordings (works alone, in the background)
+After=metrosdr-rec.service
+
+[Service]
+User=metrosdr
+StateDirectory=metrosdr
+EnvironmentFile=/etc/metrosdr/metrosdr.env
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ExecStart=/usr/bin/python3 /opt/metrosdr/text.py
+Restart=always
+RestartSec=30
+PrivateNetwork=true
+MemoryMax=1600M
+Nice=19
+CPUWeight=5
+IOSchedulingClass=idle
+
+[Install]
+WantedBy=multi-user.target

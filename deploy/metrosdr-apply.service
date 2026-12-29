@@ -1,0 +1,9 @@
+[Unit]
+Description=MetroSDR: switches features as the owner asked on the page (scanner, size of recordings, speech to text)
+
+[Service]
+Type=oneshot
+ExecStart=/opt/metrosdr/src/install.sh --wish
+TimeoutStartSec=2h
+Environment=HOME=/root
+Nice=10

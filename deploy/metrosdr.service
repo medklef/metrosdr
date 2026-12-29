@@ -1,0 +1,19 @@
+[Unit]
+Description=MetroSDR: receiver and demodulator for the web page (127.0.0.1:9100)
+After=network.target
+
+[Service]
+User=metrosdr
+StateDirectory=metrosdr
+EnvironmentFile=/etc/metrosdr/metrosdr.env
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ExecStart=/opt/metrosdr/metrosdr --port 9100 --state /var/lib/metrosdr/state --home ${HOME_LAT},${HOME_LON}
+Restart=always
+RestartSec=3
+Nice=-10
+
+[Install]
+WantedBy=multi-user.target

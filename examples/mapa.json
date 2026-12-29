@@ -1,0 +1,90 @@
+[
+ {
+  "id": "lsb-80",
+  "f": 3700000,
+  "name": "Rozmowy na 80 m",
+  "group": "Krótkofalowcy",
+  "note": "Najwięcej słychać wieczorem i w nocy.",
+  "mode": "LSB",
+  "bw": 2700,
+  "step": 100,
+  "heard": ""
+ },
+ {
+  "id": "ft8-40",
+  "f": 7074000,
+  "name": "FT8 na 40 m",
+  "group": "Krótkofalowcy",
+  "note": "Krótkie wiadomości cyfrowe z całej Europy.",
+  "mode": "USB",
+  "bw": 3000,
+  "step": 100,
+  "heard": ""
+ },
+ {
+  "id": "cb-19",
+  "f": 27180000,
+  "name": "CB kanał 19",
+  "group": "CB",
+  "note": "Kanał kierowców w Polsce, AM.",
+  "mode": "AM",
+  "bw": 8000,
+  "step": 10000,
+  "heard": ""
+ },
+ {
+  "id": "ham-2m",
+  "f": 145500000,
+  "name": "Kanał wywoławczy 2 m",
+  "group": "Krótkofalowcy",
+  "note": "Tu zaczyna się rozmowę, potem przechodzi na wolny kanał.",
+  "mode": "NFM",
+  "bw": 12500,
+  "step": 12500,
+  "heard": ""
+ },
+ {
+  "id": "iss",
+  "f": 145800000,
+  "name": "Stacja kosmiczna ISS",
+  "group": "Kosmos",
+  "note": "Słychać tylko podczas przelotu, czasem obrazki SSTV.",
+  "mode": "NFM",
+  "bw": 16000,
+  "step": 5000,
+  "heard": ""
+ },
+ {
+  "id": "sea-16",
+  "f": 156800000,
+  "name": "Morski kanał 16",
+  "group": "Morskie",
+  "note": "Wywołania i bezpieczeństwo na morzu. Słychać na wybrzeżu.",
+  "mode": "NFM",
+  "bw": 16000,
+  "step": 25000,
+  "heard": ""
+ },
+ {
+  "id": "ham-70",
+  "f": 433500000,
+  "name": "Kanał wywoławczy 70 cm",
+  "group": "Krótkofalowcy",
+  "note": "",
+  "mode": "NFM",
+  "bw": 12500,
+  "step": 12500,
+  "heard": ""
+ },
+ {
+  "id": "pmr-1",
+  "f": 446006250,
+  "name": "PMR kanał 1",
+  "group": "PMR",
+  "note": "Małe radiotelefony bez licencji.",
+  "mode": "NFM",
+  "bw": 12500,
+  "step": 12500,
+  "heard": ""
+ }
+]

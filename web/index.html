@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#12161c">
+<title>MetroSDR</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%2312161c'/%3E%3Cpath d='M1 12h3l1-3 1 3 2-9 2 9 1-4 1 4h3' fill='none' stroke='%23ffb454'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="top">
+  <button id="play" class="play" aria-label="Start"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-play" d="M7 4l13 8-13 8z"/><path class="i-stop" d="M6 6h12v12H6z"/></svg></button>
+  <div class="vol">
+    <button id="mute" class="icon" aria-label="Wycisz"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="wave" d="M16 8c2 2 2 6 0 8M18.5 5.5c3.5 3.5 3.5 9.5 0 13" fill="none" stroke="currentColor" stroke-width="2"/><path class="cross" d="M16 9l5 6M21 9l-5 6" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+    <input id="volume" type="range" min="0" max="100" value="70" aria-label="Głośność">
+  </div>
+  <div class="freqbox">
+    <div id="freq" class="freq" role="group" aria-label="Częstotliwość w hercach"></div>
+    <form id="freqform" hidden><input id="freqinput" inputmode="decimal" autocomplete="off" aria-label="Wpisz częstotliwość"><span id="freqhint"></span></form>
+    <div class="sub"><span id="bandname"></span><button id="typefreq" class="link">Wpisz<span class="roomy"> częstotliwość</span></button><button id="share" class="link" title="Kopiuj link do tej częstotliwości">Link</button></div>
+  </div>
+  <div class="seek">
+    <button id="prev" title="Poprzedni sygnał (,)" aria-label="Poprzedni sygnał"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-8 7 8 7"/></svg></button>
+    <button id="tune" title="Dostrój dokładnie do najbliższego sygnału (D)">Dostrój</button>
+    <button id="next" title="Następny sygnał (.)" aria-label="Następny sygnał"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l8 7-8 7"/></svg></button>
+  </div>
+  <div class="meterbox">
+    <div class="meterline"><span id="snr">Sygnał</span><span id="flags"></span></div>
+    <div id="meter" class="meter" role="slider" aria-label="Próg blokady szumów" tabindex="0"><i id="meterfill"></i><b id="metersql" hidden></b></div>
+  </div>
+  <button id="menu" class="icon menu" aria-label="Ustawienia"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2"/></svg></button>
+</header>
+
+<aside id="panel">
+  <section>
+    <h2>Tryb</h2>
+    <div id="modes" class="modes"></div>
+    <label class="check"><input id="automode" type="checkbox" checked> Dobieraj tryb do pasma</label>
+    <label class="row"><span>Filtr</span><input id="bw" type="range"><output id="bwout"></output></label>
+    <label class="row"><span>Krok</span><select id="step"></select></label>
+    <label class="check"><input id="magnet" type="checkbox" checked> Przyciągaj do sygnału po kliknięciu</label>
+    <label class="check" id="finerow"><input id="fine" type="checkbox" checked> Dostrajaj głos dokładnie</label>
+    <label class="check" id="stereorow"><input id="stereo" type="checkbox" checked> Stereo</label>
+  </section>
+  <section id="who">
+    <h2>Kto nadaje <small id="whoband"></small></h2>
+    <div id="signals"></div>
+    <p class="hint" id="whohint"></p>
+    <details id="cw" hidden>
+      <summary>Morse <small id="cwcount"></small></summary>
+      <div id="cwlist"></div>
+      <p class="hint">Tekst pojawia się po kilkunastu znakach. Słabe stacje mogą mieć błędy.</p>
+    </details>
+    <button id="tourgo" class="wide" title="Po kilkanaście sekund każdej rozmowy, która teraz trwa" hidden>Przeglądaj po kolei</button>
+    <button id="scan" class="wide">Przeszukaj całe pasmo</button>
+    <button id="radargo" class="wide">Samoloty na radarze</button>
+    <button id="ftgo" class="wide">Kogo słychać na FT8</button>
+  </section>
+  <section>
+    <h2>Pasma</h2>
+    <div id="bands"></div>
+    <details id="carry" hidden><summary>Jak niosą fale krótkie</summary><p id="carrynow" class="hint"></p><div id="carrygrid"></div><p class="hint">Ostatnia doba, najnowsze po prawej. Im jaśniej, tym więcej sygnałów w paśmie. Mierzone co kwadrans, gdy nikt nie słucha; ciemne pola to godziny bez pomiaru.</p></details>
+  </section>
+  <section>
+    <h2>Mapa częstotliwości <button id="mapadd" class="link">Zapisz bieżącą</button></h2>
+    <input id="mapfind" type="search" placeholder="Szukaj na mapie" aria-label="Szukaj na mapie" autocomplete="off">
+    <div id="map"></div>
+    <p id="maphint" class="hint"></p>
+    <div id="oldmarks" hidden><p class="hint">Zakładki tylko z tej przeglądarki:</p><ul id="marks"></ul><button id="movemarks" class="wide">Przenieś je na mapę</button></div>
+    <p class="hint">Eksport: <a href="map.csv" download>arkusz CSV</a> · <a href="map.json" download>JSON</a> · <button id="mapload" class="link">Wczytaj plik JSON</button><input id="mapfile" type="file" accept=".json,application/json" hidden></p>
+  </section>
+  <section>
+    <h2>Blokada szumów</h2>
+    <label class="row"><input id="sqlon" type="checkbox" aria-label="Włącz blokadę szumów"><input id="sql" type="range" min="0" max="40" step="1" aria-label="Próg nad szumem"><output id="sqlout"></output></label>
+  </section>
+  <section>
+    <h2>Czyszczenie dźwięku</h2>
+    <div id="cleanmodes" class="modes three">
+      <button data-c="auto">Auto</button><button data-c="manual">Ręcznie</button><button data-c="off">Wył.</button>
+    </div>
+    <label class="row" id="tonerow"><span>Barwa głosu</span><input id="tone" type="range" min="-6" max="6" step="1" value="0"><output id="toneout"></output></label>
+    <label class="row" id="nrrow"><span>Odszumianie</span><input id="nr" type="range" min="0" max="100" step="10" value="0"><output id="nrout"></output></label>
+    <div id="cleanvoice">
+      <label class="check"><input id="notch" type="checkbox"> Usuwaj stałe gwizdy</label>
+      <label class="check"><input id="blank" type="checkbox"> Tłum trzaski</label>
+      <label class="check"><input id="voice" type="checkbox"> Wyraźniejsza mowa</label>
+    </div>
+    <p class="hint" id="cleanhint"></p>
+  </section>
+  <section>
+    <h2>Odbiornik <small id="listeners"></small></h2>
+    <label class="check"><input id="gainauto" type="checkbox"> Automatyczne wzmocnienie</label>
+    <label class="row"><span>Wzmocnienie</span><input id="gain" type="range" min="0" max="28"><output id="gainout"></output></label>
+    <p class="hint">Wspólne dla wszystkich słuchaczy.</p>
+    <label class="row"><span>Uśpij po</span><select id="idle"><option value="30">30 min</option><option value="60">1 godz.</option><option value="120">2 godz.</option><option value="240">4 godz.</option><option value="480">8 godz.</option></select></label>
+    <p class="hint">Gdy przez ten czas nikt nie dotknie strony, radio się wyłączy i zwolni odbiornik.</p>
+    <button id="huntgo" class="wide">Znajdź źródło zakłóceń</button>
+  </section>
+  <section>
+    <h2>Obraz</h2>
+    <label class="row"><span>Zoom</span><input id="zoom" type="range" min="0" max="100" value="0"></label>
+    <label class="row"><span>Kontrast</span><input id="contrast" type="range" min="0" max="100" value="50"></label>
+    <label class="row"><span>Jasność</span><input id="bright" type="range" min="-25" max="25" value="0"></label>
+    <label class="row"><span>Płynność</span><select id="speed"><option value="1">Pełna</option><option value="2">Średnia</option><option value="4">Oszczędna</option></select></label>
+    <p class="hint" id="traffic"></p>
+  </section>
+  <section id="feat" hidden>
+    <h2>Funkcje</h2>
+    <form id="featform">
+      <label class="check"><input id="fscan" type="checkbox"> Skaner i nagrania</label>
+      <label class="row"><span>Nagrania</span><input id="fgb" type="number" min="1" max="999" required> GB</label>
+      <label class="check"><input id="fspeech" type="checkbox"> Tekst z nagrań</label>
+      <p class="hint">Pierwsze włączenie tekstu pobiera 574 MB i trwa kilkanaście minut lub dłużej. Wyłączenie niczego nie usuwa. Mniejszy limit kasuje najstarsze nagrania.</p>
+      <button id="fgo" class="wide">Zastosuj</button>
+      <p id="fstate" class="hint" role="status"></p>
+    </form>
+  </section>
+  <section id="me" hidden><form method="post" action="logout"><p class="hint">Zalogowano: <span id="mename"></span> · <button class="link">Wyloguj</button></p></form></section>
+</aside>
+
+<section id="livebox" aria-label="Skaner" hidden><b id="livename" role="status"></b><span id="livetext"></span><button id="liveskip" class="link" title="Omijaj ten kanał przez 10 minut">Pomiń</button><button id="livestop" class="link">Zakończ</button></section>
+<section id="rdsbox" aria-label="Opis stacji (RDS)" hidden><b id="rdsname"></b><span id="rdstext"></span><small id="rdspty"></small></section>
+<section id="cwbox" aria-label="Odczytany Morse" hidden>
+  <div class="cwhead"><b id="cwfreq"></b><span id="cwspeed"></span><button id="cwclear" class="link">Wyczyść</button></div>
+  <div id="cwtext" tabindex="0"></div>
+</section>
+<section id="ttybox" aria-label="Odczytany dalekopis" hidden>
+  <div class="cwhead"><b id="ttyfreq"></b><button id="ttycopy" class="link">Kopiuj</button><button id="ttyclear" class="link">Wyczyść</button></div>
+  <div id="ttytext" tabindex="0"></div>
+</section>
+<main id="view">
+  <canvas id="spec"></canvas>
+  <canvas id="axis"></canvas>
+  <canvas id="fall"></canvas>
+  <div id="hover" hidden></div>
+  <button id="recgo"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 8.5l6 3.5-6 3.5z"/></svg>Nagrania <b id="recnew" hidden></b></button>
+  <div id="tvbox" role="group" aria-label="Obrazek SSTV" hidden><div><b id="tvname" role="status"></b><button id="tvsave" class="link">Zapisz</button><button id="tvclose" class="link">Zamknij</button></div><canvas id="tvpic" aria-label="Odebrany obrazek"></canvas></div>
+  <div id="tapebar"><button id="tapeback" title="Posłuchaj jeszcze raz ostatnich 10 sekund">−10 s</button><button id="tapehold">Pauza</button><button id="tapelive"></button><output id="tapetime"></output><select id="tapesave" aria-label="Zapisz dźwięk do pliku"><option value="" selected>Zapisz…</option><option value="1">Ostatnia minuta</option><option value="5">Ostatnie 5 minut</option><option value="15">Ostatnie 15 minut</option></select></div>
+  <button id="big" class="big"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>Słuchaj</button>
+</main>
+<dialog id="hunt" aria-labelledby="hunttitle">
+  <h2 id="hunttitle">Poziom zakłóceń <small id="huntrange"></small></h2>
+  <div id="huntlevel" class="">–</div>
+  <div id="huntword" role="status"></div>
+  <canvas id="huntplot"></canvas>
+  <p>Wyłączaj urządzenia lub bezpieczniki po kolei i po każdym odczekaj 5 sekund. Gdy trafisz na źródło, linia wyraźnie spadnie.</p>
+  <div class="huntbtn"><button id="huntzero" class="wide">Ustaw jako zero</button><button id="huntend" class="wide">Zamknij</button></div>
+</dialog>
+<dialog id="mapdlg" aria-labelledby="maptitle">
+  <form id="mapform" method="dialog">
+    <h2 id="maptitle"></h2>
+    <label>Nazwa<input id="mapname" type="text" maxlength="60" required autocomplete="off"></label>
+    <div class="pair"><label>Częstotliwość (MHz)<input id="mapfreq" type="text" inputmode="decimal" required autocomplete="off"></label>
+    <label>Tryb<select id="mapmode"></select></label></div>
+    <label>Grupa<input id="mapgroup" type="text" maxlength="40" list="mapgroups" autocomplete="off"></label><datalist id="mapgroups"></datalist>
+    <label>Opis<textarea id="mapnote" rows="3" maxlength="500"></textarea></label>
+    <label class="check"><input id="mapheard" type="checkbox"><span id="mapheardtext"></span></label>
+    <p id="maperr" role="alert"></p>
+    <div class="huntbtn"><button id="mapdel" type="button" class="wide">Usuń</button><button id="mapcancel" type="button" class="wide">Anuluj</button><button id="mapsave" type="submit" class="wide">Zapisz</button></div>
+  </form>
+</dialog>
+<dialog id="recdlg" aria-labelledby="rectitle">
+  <div class="rechead"><h2 id="rectitle">Nagrania</h2><button id="recclose" class="icon" aria-label="Zamknij"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2"/></svg></button></div>
+  <div class="recfind"><input id="recfind" type="search" placeholder="Szukaj nazwy lub słów" aria-label="Szukaj nagrań" autocomplete="off"><select id="recfilter" aria-label="Które nagrania"></select><select id="recsort" aria-label="Układ listy"><option value="chan">Kanałami</option><option value="new">Od najnowszych</option><option value="long">Od najdłuższych</option></select></div>
+  <label class="check" id="recscrapbox" hidden><input id="recscraps" type="checkbox"> Pokaż też strzępy krótsze niż 3 s <small id="recscrapn"></small></label>
+  <label class="check"><input id="recchain" type="checkbox"> Odtwarzaj kolejne po sobie</label>
+  <details id="recstats"><summary>Kiedy coś słychać</summary><div id="recgrid"></div><p class="hint" id="recgridhint"></p></details>
+  <details id="timerbox"><summary>Nagraj o wybranej godzinie <small id="timern"></small></summary>
+    <div id="timers"></div>
+    <form id="timerform">
+      <p id="timerwhat"></p>
+      <div class="timerrow"><label>Początek<input id="timerfrom" type="datetime-local" required></label><label>Jak długo<select id="timersecs"><option value="300">5 minut</option><option value="900">15 minut</option><option value="1800" selected>30 minut</option><option value="3600">1 godzina</option><option value="7200">2 godziny</option><option value="10800">3 godziny</option></select></label></div>
+      <label class="check"><input id="timerdaily" type="checkbox"> Codziennie</label>
+      <button class="wide">Nastaw nagranie</button>
+      <p class="hint" id="timerhint" role="status">Jeśli ktoś będzie wtedy słuchał innego pasma, w nagraniu powstanie przerwa.</p>
+    </form>
+  </details>
+  <details id="recfinds" hidden><summary>Sygnały spoza mapy <small id="findn"></small></summary><div id="finds"></div><p class="hint" id="findhint"></p></details>
+  <div id="recs"></div>
+  <button id="recmore" class="wide" hidden>Pokaż starsze</button>
+  <div class="recset">
+    <label class="check"><input id="recon" type="checkbox"> Nagrywaj rozmowy, gdy nikt nie słucha</label>
+    <p id="recstate" class="hint"></p>
+    <details id="recwhat"><summary>Czego pilnować</summary><div id="recgroups"></div></details>
+    <p id="recuse" class="hint"></p>
+  </div>
+</dialog>
+<dialog id="radar" aria-labelledby="radartitle">
+  <div class="rechead"><h2 id="radartitle">Samoloty</h2><button id="radarclose" class="icon" aria-label="Zamknij"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2"/></svg></button></div>
+  <p id="radarstate" class="hint" role="status"></p>
+  <button id="radarback" class="wide" hidden>Wróć na 1090 MHz</button>
+  <div class="radarbox"><canvas id="radarpic" aria-label="Położenie samolotów względem odbiornika"></canvas><div id="planes"></div></div>
+</dialog>
+<dialog id="ftdlg" aria-labelledby="fttitle">
+  <div class="rechead"><h2 id="fttitle">Krótkofalowcy na FT8</h2><button id="ftclose" class="icon" aria-label="Zamknij"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2"/></svg></button></div>
+  <div id="ftbands" role="group" aria-label="Pasmo"></div>
+  <p id="ftstate" class="hint" role="status"></p>
+  <div class="radarbox"><canvas id="ftpic" aria-label="Kierunek i odległość stacji od odbiornika"></canvas><div id="ftlist"></div></div>
+  <label class="check"><input id="ftsound" type="checkbox"> Odtwarzaj dźwięk FT8</label>
+</dialog>
+<dialog id="nap" aria-labelledby="naptitle">
+  <h2 id="naptitle"></h2>
+  <p id="naptext"></p>
+  <button id="napgo" class="wide"></button>
+</dialog>
+<div id="toast" role="status" hidden></div>
+<script src="bands.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

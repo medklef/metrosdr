@@ -1,0 +1,57 @@
+# Builds everything on an ordinary PC (x86-64), runs the tests, then installs for real and logs in.
+name: test
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q && sudo apt-get install -y -q g++ make python3-numpy libfftw3-dev libopus-dev libssl-dev librtlsdr-dev
+      - run: make -C server
+      - run: python3 map/test_map.py && python3 auth/test_auth.py && python3 rec/test_text.py
+      - run: cd server && for t in sstv adsb; do g++ -O2 -std=c++17 test_$t.cpp -o /tmp/$t && /tmp/$t; done
+      - run: python3 server/test_demod.py
+      - name: Install and log in
+        run: |
+          printf '%s\n' Test 52.2 21.0 1 1 1 '' 1 1 1 2 1 2 "$PWD/examples/mapa.json" i ala bardzo-dobre-haslo | sudo ./install.sh
+          for i in $(seq 60); do curl -s 127.0.0.1:9100/status >/dev/null && break; sleep 1; done   # the first start plans its transforms
+          sudo metrosdr-setup <<< $'s\nq'
+          u=https://localhost:8443
+          test "$(curl -sk -o /dev/null -w '%{http_code}' $u/map)" = 401
+          curl -sk -c jar -H "Origin: $u" -d 'user=ala&password=bardzo-dobre-haslo' $u/login
+          curl -skf -b jar $u/map | grep -q Morskie
+          curl -skf -b jar $u/ | grep -q '<title>'
+          curl -skf -b jar $u/rec >/dev/null
+          python3 -c "import urllib.request as u; assert b'status' in u.urlopen('http://127.0.0.1:9100/status').read()"
+          # Features switched on the page: a wish left by the login service, carried out by root.
+          set_to() { curl -skf -b jar -H "Origin: $u" -d "$1" $u/settings; echo; for i in $(seq 60); do sleep 1; curl -sk -b jar $u/settings | tee now | grep -q working || break; done; cat now; echo; }
+          set_to 'scanner=0&gb=3&speech=0'; grep -q '"s": "ok"' now; grep -q '"scanner": 0' now; test "$(systemctl is-active metrosdr-rec)" != active
+          set_to 'scanner=1&gb=4&speech=0'; grep -q '"scanner": 1, "gb": 4' now; systemctl is-active metrosdr-rec; systemctl show metrosdr-rec -p ExecStart | grep -q REC_LIMIT; grep 'REC_LIMIT="4000000000"' <(sudo cat /etc/metrosdr/metrosdr.env)
+          echo '{"scanner": 1, "gb": "$(touch /tmp/zle)", "speech": 0}' | sudo tee /var/lib/metrosdr/request/new.json; sleep 5; test ! -e /tmp/zle; curl -sk -b jar $u/settings | grep error; systemctl is-active metrosdr-apply.path metrosdr
+
+  # The long way, only when asked for: the V4 driver built here, Whisper switched on from the page, one recording read.
+  everything:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install with the V4 driver, then switch speech on
+        run: |
+          printf '%s\n' Test 52.2 21.0 2 1 1 '' 1 1 1 2 1 1 i ala bardzo-dobre-haslo | sudo ./install.sh
+          ldd /opt/metrosdr/metrosdr | grep /usr/local/lib/librtlsdr
+          u=https://localhost:8443
+          curl -skf -c jar -H "Origin: $u" -d 'user=ala&password=bardzo-dobre-haslo' $u/login
+          curl -skf -b jar -H "Origin: $u" -d 'scanner=1&gb=2&speech=1' $u/settings
+          for i in $(seq 240); do sleep 10; curl -sk -b jar $u/settings > now; grep -q working now || break; done; cat now
+          grep -q '"s": "ok"' now || { sudo journalctl -u metrosdr-apply | tail -40; exit 1; }
+          systemctl is-active metrosdr-text; ls -la /opt/metrosdr/whisper
+          python3 -c "import wave; w=wave.open('/tmp/a.wav','wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(16000); w.writeframes(bytes(64000))"
+          /opt/metrosdr/whisper-cli -m /opt/metrosdr/whisper/*.bin -l pl -nt -np -f /tmp/a.wav

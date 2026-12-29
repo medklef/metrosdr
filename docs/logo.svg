@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 320" role="img" aria-label="MetroSDR">
+<rect width="1280" height="320" rx="24" fill="#0c0f14"/>
+<g fill="none" stroke="#1b222c" stroke-width="2"><path d="M0 80H1280M0 160H1280M0 240H1280"/></g>
+<g fill="none" stroke-width="12" stroke-linejoin="round" stroke-linecap="round">
+<path d="M-20 262H470L510 222H640L680 262H1300" stroke="#5b9dff" opacity=".55"/>
+<path d="M-20 232H700L740 192V92L770 62L800 92V222L830 252L860 222V132L890 102L920 132V202L950 232H1300" stroke="#ffb454"/>
+</g>
+<g fill="#0c0f14" stroke="#e3e8ef" stroke-width="7"><circle cx="575" cy="222" r="13"/><circle cx="770" cy="62" r="13"/><circle cx="890" cy="102" r="13"/><circle cx="1080" cy="232" r="13"/></g>
+<g font-family="system-ui,-apple-system,'Segoe UI',Roboto,sans-serif"><text x="70" y="160" font-size="112" font-weight="700" fill="#e3e8ef">Metro<tspan fill="#ffb454">SDR</tspan></text></g>
+</svg>

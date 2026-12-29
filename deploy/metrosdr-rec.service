@@ -1,0 +1,20 @@
+[Unit]
+Description=MetroSDR: records the map's channels while nobody listens (127.0.0.1:9111)
+After=metrosdr.service
+
+[Service]
+User=metrosdr
+StateDirectory=metrosdr
+EnvironmentFile=/etc/metrosdr/metrosdr.env
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ExecStart=/usr/bin/python3 /opt/metrosdr/rec.py /var/lib/metrosdr/rec 9111 9100 /var/lib/metrosdr/map.json ${REC_LIMIT}
+Restart=always
+RestartSec=3
+MemoryMax=300M
+Nice=5
+
+[Install]
+WantedBy=multi-user.target
