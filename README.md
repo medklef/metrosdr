@@ -117,7 +117,7 @@ Pierwsze pełne konto jest właścicielem i może przełączać funkcje na stron
 
 Twoja mapa to jeden plik, `/var/lib/metrosdr/map.json`, oddzielny od programu. Na stronie, w części „Mapa częstotliwości”, można ją pobrać jako JSON lub CSV i wczytać plik JSON od kogoś innego. Wczytanie dodaje tylko brakujące wpisy. Zanim się podzielisz, przejrzyj opisy: są w pliku razem z datami, kiedy coś było słychać.
 
-W katalogu [examples](examples) jest mała przykładowa mapa z ogólnie znanymi kanałami: krótkofalowcy, CB, PMR, morski kanał 16 i stacja ISS.
+W katalogu [examples](examples) jest mała przykładowa mapa z ogólnie znanymi kanałami: krótkofalowcy, CB, PMR, morski kanał 16 i stacja ISS. Instalator proponuje ją przy pierwszej instalacji, bo przy pustej mapie skaner nie ma czego nagrywać.
 
 Nazwy lokalnych stacji FM, miasta na radarze i słowa podpowiadane Whisperowi można wpisać w `/etc/metrosdr/site.json`:
 

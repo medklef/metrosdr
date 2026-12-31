@@ -20,7 +20,7 @@ jobs:
       - run: python3 server/test_demod.py
       - name: Install and log in
         run: |
-          printf '%s\n' Test 52.2 21.0 1 1 1 '' 1 1 1 2 1 2 "$PWD/examples/mapa.json" i ala bardzo-dobre-haslo | sudo ./install.sh
+          printf '%s\n' Test 52.2 21.0 1 1 1 '' 1 1 1 2 1 '' i ala bardzo-dobre-haslo | sudo ./install.sh
           for i in $(seq 60); do curl -s 127.0.0.1:9100/status >/dev/null && break; sleep 1; done   # the first start plans its transforms
           sudo metrosdr-setup <<< $'s\nq'
           u=https://localhost:8443

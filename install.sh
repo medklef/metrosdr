@@ -4,6 +4,7 @@
 #   sudo metrosdr-setup          later: a menu, each feature on its own
 # WR_ROOT=DIR ./install.sh writes the files into DIR only: no packages, no services, no downloads (for tests).
 set -euo pipefail
+PATH=$PATH:/usr/local/sbin:/usr/local/bin   # a bare root shell may lack them, and metrosdr-user lives there
 SRC=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
 R=${WR_ROOT:-}
 ENVF=$R/etc/metrosdr/metrosdr.env
@@ -129,8 +130,14 @@ q_speech() {
 q_map() {
   head1 "Mapa częstotliwości"
   say "Mapa to osobny plik: $LIB/map.json. Dodanie innej mapy nie zmienia wpisów, które już masz."
-  local what=none; NEWMAP=
-  choose what "Dodać gotową mapę?" none "Nie" file "Tak, z pliku JSON (np. od kogoś lub z katalogu $SRC/examples)"
+  say "Skaner nagrywa tylko z kanałów na mapie i w ich pobliżu, więc przy pustej mapie nie ma czego nagrywać."
+  local what=example; NEWMAP=
+  [ ! -s "$LIB/map.json" ] || what=none
+  choose what "Dodać gotową mapę?" \
+    example "Przykładową: kilka ogólnie znanych kanałów (CB, PMR, krótkofalowcy, morski 16)" \
+    file    "Z pliku JSON, np. od kogoś" \
+    none    "Nie"
+  [ $what != example ] || NEWMAP=$SRC/examples/mapa.json
   if [ $what = file ]; then
     ask NEWMAP "Pełna ścieżka pliku" '/.+' 'Ścieżka zaczyna się od /.'
     [ -r "$NEWMAP" ] || { say "Nie mogę odczytać tego pliku, pomijam."; NEWMAP=; }
@@ -144,7 +151,7 @@ summary() {
   say "  3) Dostęp:           $([ $ACCESS = lan ] && echo "sieć domowa, https, port $HTTPS_PORT" || echo 'tylko ten komputer, 127.0.0.1:8090'); logowanie: $(case $AUTH in local) [ -n "$GITHUB_ID" ] && echo 'konta w programie i GitHub' || echo 'konta w programie';; outside) echo 'sprawdza ktoś przed radiem';; none) echo 'brak';; esac)"
   say "  4) Skaner, nagrania: $(flag $SCANNER)$([ $SCANNER = 1 ] && echo ", do $REC_GB GB")"
   say "  5) Tekst z nagrań:   $(flag $SPEECH)"
-  say "  6) Dodaj mapę:       ${NEWMAP:-nie}"
+  say "  6) Dodaj mapę:       $([ "$NEWMAP" = "$SRC/examples/mapa.json" ] && echo przykładowa || echo "${NEWMAP:-nie}")"
 }
 
 # ---------------------------------------------------------------- work
